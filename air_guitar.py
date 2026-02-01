@@ -3,20 +3,18 @@ import time
 import pygame
 import sys
 
-# --- CONFIGURATION ---
-# 1. CHANGE THIS to your actual port (e.g., 'COM3' or '/dev/cu...')
+
 SERIAL_PORT = 'COM7' 
 BAUD_RATE = 115200
 
-# 2. SENSITIVITY (Lower = easier to strum)
+
 MIN_STRUM_FORCE = 300 
 
-# --- SETUP THE "DJ" (Audio Engine) ---
+
 pygame.mixer.init(frequency=44100, size=-16, channels=2, buffer=512)
 pygame.mixer.set_num_channels(16) # Allow 16 sounds to ring at once
 
-# --- LOAD REAL GUITAR SAMPLES ---
-# This tries to load the files. If you don't have them, it warns you.
+
 sounds = {}
 try:
     print("Loading guitar sounds...")
@@ -25,7 +23,7 @@ try:
     sounds["G"]  = pygame.mixer.Sound("G.wav")
     sounds["D"]  = pygame.mixer.Sound("D.wav")
     sounds["A"]  = pygame.mixer.Sound("A.wav")
-    # Set volume (0.0 to 1.0)
+   
     for s in sounds.values(): s.set_volume(1.0)
     print(" Sounds loaded! Real Guitar Mode ON.")
 except Exception as e:
@@ -34,9 +32,7 @@ except Exception as e:
     print("Make sure you have 'G.wav', 'C.wav', etc. in this folder.")
     sys.exit()
 
-# --- CHORD MAP ---
-# Defines which angle plays which chord
-# Format: (Minimum Angle, Chord Name)
+
 CHORD_ZONES = [
     (-90, "Em"), # Wrist twisted far Left
     (-30, "C"),  # Wrist tilted Left
@@ -46,8 +42,8 @@ CHORD_ZONES = [
 ]
 
 def get_chord_from_angle(angle):
-    # logic to find which zone the wrist is in
-    selected_chord = "G" # Default
+    
+    selected_chord = "G" 
     for threshold, chord in CHORD_ZONES:
         if angle > threshold:
             selected_chord = chord
@@ -71,11 +67,11 @@ def calibrate_sensor(ser):
     print(f" Calibrated! Zero point: {offset:.1f}\n")
     return offset
 
-# --- MAIN LOOP ---
+
 def main():
     try:
         ser = serial.Serial(SERIAL_PORT, BAUD_RATE, timeout=0.05)
-        time.sleep(2) # Wait for Arduino to reboot
+        time.sleep(2) 
     except:
         print(f" Could not connect to {SERIAL_PORT}. Check your cable/port!")
         return
@@ -90,37 +86,35 @@ def main():
         while True:
             if ser.in_waiting:
                 try:
-                    # 1. Read Data
+                    
                     line = ser.readline().decode('utf-8', errors='ignore').strip()
                     
                     if ":" in line:
-                        # Parse "Angle:Force"
+                       
                         r_str, f_str = line.split(":")
                         angle = float(r_str) - offset
                         force = int(f_str)
 
-                        # 2. Determine Chord based on Angle
-                        # We update this constantly so you can "Pre-load" the chord
+                       
                         current_chord_name = get_chord_from_angle(angle)
 
-                        # 3. Detect Strum
+                        
                         if force > MIN_STRUM_FORCE:
-                            # Debounce: Don't allow machine-gun repeating (limit to 1 strum per 0.2s)
+                            
                             if time.time() - last_strum_time > 0.2:
                                 
-                                # PLAY THE REAL SOUND
+                                
                                 sounds[current_chord_name].play()
                                 
                                 print(f" Strummed: {current_chord_name} Major")
                                 last_strum_time = time.time()
                                 
-                        # Optional: Show current chord in terminal even if not playing
-                        # print(f"Hand: {angle:.0f}° -> Chord: {current_chord_name}", end='\r')
+                        
                         
                 except ValueError:
                     pass
             else:
-                # Sleep tiny amount to save CPU
+                
                 time.sleep(0.001)
 
     except KeyboardInterrupt:
